@@ -647,6 +647,22 @@ def test_run_stdin(pytester: Pytester) -> None:
     assert result.ret == 0
 
 
+def test_popen_explicit_env(pytester: Pytester, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.delenv("PYTESTER_EXPLICIT_ENV_CHECK", raising=False)
+    env = dict(os.environ, PYTESTER_EXPLICIT_ENV_CHECK="present")
+    with pytester.popen(
+        [
+            sys.executable,
+            "-c",
+            "import os; print(os.getenv('PYTESTER_EXPLICIT_ENV_CHECK'))",
+        ],
+        env=env,
+    ) as proc:
+        stdout, _ = proc.communicate(timeout=10)
+        assert proc.returncode == 0
+    assert stdout.strip() == b"present"
+
+
 def test_popen_stdin_pipe(pytester: Pytester) -> None:
     proc = pytester.popen(
         [sys.executable, "-c", "import sys; print(sys.stdin.read())"],
